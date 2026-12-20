@@ -81,6 +81,10 @@
 .pwa-modal-card h2{font-size:28px;margin:8px 0 10px}.pwa-modal-card p{line-height:1.7;color:var(--ink2);font-size:14px}
 .pwa-modal-actions{display:flex;justify-content:flex-end}
 @media(max-width:550px){.header-inner{gap:4px}.app-install-button{padding:7px 10px;font-size:11px;min-height:35px}.app-install-button .app-install-text{display:none}.app-install-button{font-size:17px}}
+ .auto-plan{background:var(--olive2);padding:22px;border-radius:20px;margin:18px 0 24px;color:#334938}
+.auto-plan h2{font-size:29px;margin:0 0 6px}.auto-plan p{margin:0 0 15px}.auto-plan .btn{white-space:normal}
+.auto-plan #week-status:not(:empty){margin:14px 0 0;font-weight:600}.auto-plan #week-status:empty{margin:0}
+@media print{.auto-plan{display:none}}
 </style><script>
 /* Dados editáveis das receitas, com porções e kcal estimadas. */
 window.RECEITAS = [
@@ -1043,7 +1047,10 @@ function home(){const all=recipes();return `<section class="hero"><div class="co
 function listing(c){group=c;return `<div class="container page-head"><div class="breadcrumbs"><a href="#inicio">Início</a> › <span>${cats[c]}</span></div><span class="eyebrow">Coleção de receitas</span><h1>${cats[c]}.</h1><p>Busque por nome ou ingrediente e filtre por calorias máximas por porção.</p></div><section class="container listing"><div class="toolbar"><label>Buscar receitas<input id="search" type="search" placeholder="Nome ou ingrediente" value="${esc(query)}"></label><label>Até quantas calorias?<input id="max-cal" type="number" min="1" step="10" placeholder="Sem limite" value="${maxRecipe||''}"></label><button class="btn btn-outline" id="reset-filters">Limpar filtros</button></div><div class="result-line" id="result-count"></div><div id="list-results" class="recipe-grid"></div></section>`}
 function drawList(){const normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const all=recipes().filter(r=>r.category===group&&(!maxRecipe||Number(r.kcal)<=maxRecipe)&&normalized(r.title+' '+r.description+' '+(r.ingredients||[]).map(i=>i.name).join(' ')).includes(normalized(query)));$('list-results').innerHTML=all.length?all.map(card).join(''):'<div class="empty-state">Nenhuma receita atende a esses filtros.</div>';$('result-count').textContent=all.length+' receitas encontradas';}
 function detail(id){const r=recipes().find(r=>r.id===id);if(!r)return '<section class="container page-head"><h1>Receita não encontrada.</h1><a href="#inicio">Voltar ao início</a></section>';recipeId=id;return `<div class="container page-head"><div class="breadcrumbs"><a href="#inicio">Início</a> › <a href="#${r.category}">${cats[r.category]}</a> › ${esc(r.title)}</div><div class="recipe-detail-layout"><div class="detail-photo">${photo(r)}</div><div><span class="eyebrow">${cats[r.category]}</span><h1>${esc(r.title)}</h1><p>${esc(r.description)}</p><div class="chips"><span class="chip">≈ ${fmt(r.kcal)} kcal por porção</span><span class="chip">${r.servings||1} porções</span></div><div class="recipe-actions"><button class="btn btn-primary" id="quick-plan">Adicionar ao cardápio</button>${r.local?'<button class="btn btn-outline" id="delete-recipe">Excluir receita local</button>':''}</div></div></div><div class="recipe-content"><section class="panel"><h2>Ingredientes</h2><ul class="ingredients-list">${(r.ingredients||[]).map(i=>`<li class="ingredient"><span>${esc(i.name)}</span><strong>${fmt(i.amount)} ${esc(i.unit)}</strong></li>`).join('')}</ul></section><section class="panel"><h2>Modo de preparo</h2><ol class="instructions">${(r.steps||[]).map((s,i)=>`<li><span class="step-number">${String(i+1).padStart(2,'0')}</span><p>${esc(s)}</p></li>`).join('')}</ol><h3>Para servir</h3><p>${esc(r.serve||'')}</p><p class="small muted">Geladeira: ${esc(r.fridge||'Não informado')} · Congelador: ${esc(r.freezer||'Não informado')}</p></section></div></div>`}
-function planner(){return `<div class="container page-head"><div class="breadcrumbs"><a href="#inicio">Início</a> › Meu cardápio</div><span class="eyebrow">Seu planejamento</span><h1>Meu cardápio.</h1><p>Organize seu dia ou sua semana. Escolha uma receita para cada refeição e acompanhe o total de kcal.</p><div class="planner-toolbar"><label>Visualização<select id="plan-type"><option value="semana" ${type==='semana'?'selected':''}>Semana inteira</option><option value="dia" ${type==='dia'?'selected':''}>Um dia</option></select></label><label id="day-label" ${type!=='dia'?'hidden':''}>Escolher dia<select id="plan-day">${days.map((d,i)=>`<option value="${i}" ${day===i?'selected':''}>${d}</option>`).join('')}</select></label><label>Limite diário (kcal)<input id="day-max" type="number" min="1" step="50" value="${dailyLimit}"></label><label>Máximo por receita (kcal)<input id="recipe-cap" type="number" min="1" step="10" placeholder="Todas" value="${maxRecipe||''}"></label><button id="clear-plan" class="btn btn-outline">Limpar cardápio</button></div><div id="day-navigation" class="day-navigation" hidden><button id="previous-day" type="button">← Dia anterior</button><span id="current-day-name"></span><button id="next-day" type="button">Próximo dia →</button></div><div id="calendar" class="planner-grid"></div><section class="plan-transfer" aria-labelledby="plan-transfer-heading"><div class="plan-transfer-head"><div><span class="eyebrow">Compartilhe entre dispositivos</span><h2 id="plan-transfer-heading">Salvar e levar seu cardápio</h2><p>Exporte um TXT no computador, envie para o celular e importe no mesmo site. Você também pode criar um PDF com o planejamento, o preparo de cada receita e uma lista de compras com todos os ingredientes da semana.</p></div></div><div class="plan-transfer-actions"><button id="export-plan-txt" class="btn btn-primary" type="button">↓ Baixar cardápio (.txt)</button><button id="import-plan-btn" class="btn btn-outline" type="button">↑ Importar cardápio (.txt)</button><input id="import-plan-file" type="file" accept=".txt,text/plain,.json,application/json" hidden aria-label="Selecionar arquivo de cardápio"><button id="export-week-pdf" class="btn btn-outline" type="button">↗ PDF da semana</button><button id="export-day-pdf" class="btn btn-outline" type="button" ${type==='dia'?'':'hidden'}>↗ PDF deste dia</button></div><p class="plan-transfer-note">O TXT guarda as refeições, o limite de calorias e as receitas criadas por você que estiverem no cardápio. Ao importar, o novo cardápio substitui o planejamento salvo neste navegador, após confirmação. Para criar o PDF, escolha “Salvar como PDF” na janela de impressão.</p><p id="plan-transfer-status" class="plan-transfer-status" role="status" aria-live="polite"></p></section><p class="tiny muted" style="margin-top:20px">Valores estimados de kcal por porção; variam conforme marca, corte, quantidade e preparo. As imagens das receitas são ilustrativas. O cardápio fica salvo apenas neste navegador.</p></div>`}
+function planner(){return `<div class="container page-head"><div class="breadcrumbs"><a href="#inicio">Início</a> › Meu cardápio</div><span class="eyebrow">Seu planejamento</span><h1>Meu cardápio.</h1><p>Organize seu dia ou sua semana. Escolha uma receita para cada refeição e acompanhe o total de kcal.</p><div class="planner-toolbar"><label>Visualização<select id="plan-type"><option value="semana" ${type==='semana'?'selected':''}>Semana inteira</option><option value="dia" ${type==='dia'?'selected':''}>Um dia</option></select></label><label id="day-label" ${type!=='dia'?'hidden':''}>Escolher dia<select id="plan-day">${days.map((d,i)=>`<option value="${i}" ${day===i?'selected':''}>${d}</option>`).join('')}</select></label><label>Limite diário (kcal)<input id="day-max" type="number" min="1" step="50" value="${dailyLimit}"></label><label>Máximo por receita (kcal)<input id="recipe-cap" type="number" min="1" step="10" placeholder="Todas" value="${maxRecipe||''}"></label><button id="clear-plan" class="btn btn-outline">Limpar cardápio</button></div><section class="auto-plan" aria-label="Planejamento automático">
+<div><h2>Cardápio automático</h2><p class="small">Sorteie receitas para os sete dias dentro dos limites acima. Depois, você pode trocar qualquer refeição.</p></div>
+<div class="recipe-btns"><button class="btn btn-primary" id="generate-week" type="button">Gerar semana</button><button class="btn btn-outline" id="fill-week" type="button">Preencher só os espaços vazios</button><button class="btn btn-outline" id="undo-week" type="button" hidden>Desfazer</button></div>
+<p class="small" role="status" id="week-status"></p></section><div id="day-navigation" class="day-navigation" hidden><button id="previous-day" type="button">← Dia anterior</button><span id="current-day-name"></span><button id="next-day" type="button">Próximo dia →</button></div><div id="calendar" class="planner-grid"></div><section class="plan-transfer" aria-labelledby="plan-transfer-heading"><div class="plan-transfer-head"><div><span class="eyebrow">Compartilhe entre dispositivos</span><h2 id="plan-transfer-heading">Salvar e levar seu cardápio</h2><p>Exporte um TXT no computador, envie para o celular e importe no mesmo site. Você também pode criar um PDF com o planejamento, o preparo de cada receita e uma lista de compras com todos os ingredientes da semana.</p></div></div><div class="plan-transfer-actions"><button id="export-plan-txt" class="btn btn-primary" type="button">↓ Baixar cardápio (.txt)</button><button id="import-plan-btn" class="btn btn-outline" type="button">↑ Importar cardápio (.txt)</button><input id="import-plan-file" type="file" accept=".txt,text/plain,.json,application/json" hidden aria-label="Selecionar arquivo de cardápio"><button id="export-week-pdf" class="btn btn-outline" type="button">↗ PDF da semana</button><button id="export-day-pdf" class="btn btn-outline" type="button" ${type==='dia'?'':'hidden'}>↗ PDF deste dia</button></div><p class="plan-transfer-note">O TXT guarda as refeições, o limite de calorias e as receitas criadas por você que estiverem no cardápio. Ao importar, o novo cardápio substitui o planejamento salvo neste navegador, após confirmação. Para criar o PDF, escolha “Salvar como PDF” na janela de impressão.</p><p id="plan-transfer-status" class="plan-transfer-status" role="status" aria-live="polite"></p></section><p class="tiny muted" style="margin-top:20px">Valores estimados de kcal por porção; variam conforme marca, corte, quantidade e preparo. As imagens das receitas são ilustrativas. O cardápio fica salvo apenas neste navegador.</p></div>`}
 
 /*
  * Cardápio portátil — TXT com leitura humana + seção JSON com versão de formato.
@@ -1314,6 +1321,88 @@ function printMenuPdf(onlyDay){
   });
 }
 
+function setupAutoPlan(){
+  const undo=$('undo-week'), status=$('week-status');
+  let previous;
+  function apply(next,message){
+    plan=next;
+    const saved=save('caderno_plan_v3',plan);
+    drawCalendar();
+    status.textContent=message+(saved?'':' Não foi possível salvar neste navegador.');
+  }
+  undo.onclick=()=>{
+    if(!previous)return;
+    apply(previous,'Cardápio anterior restaurado.');
+    previous=null;
+    undo.hidden=true;
+  };
+  function generate(fill){
+    const limit=$('day-max'), cap=$('recipe-cap');
+    if(!(limit.valueAsNumber>=1)||cap.validity.badInput||(cap.value&&cap.valueAsNumber<1)){
+      status.textContent='Informe limites positivos. O máximo por receita pode ficar em branco.';
+      return;
+    }
+    const all=recipes(), byId=new Map(all.map(r=>[r.id,r]));
+    const next=fill?{...plan}:{}, counts=new Map();
+    const count=r=>counts.get(r.id)||0;
+    const mark=r=>counts.set(r.id,count(r)+1);
+    const pools=meals.map(cat=>all.filter(r=>r.category===cat&&Number.isFinite(+r.kcal)&&+r.kcal>0&&(!maxRecipe||+r.kcal<=maxRecipe)));
+    const minima=pools.map(pool=>pool.reduce((min,r)=>Math.min(min,+r.kcal),Infinity));
+    const slots=days.map((_,d)=>meals.map(cat=>d+':'+cat));
+    const fixed=slots.flat().map(key=>byId.get(next[key])).filter(Boolean);
+    fixed.forEach(mark);
+    if(fixed.length===slots.flat().length){
+      status.textContent='A semana já está completa. Use “Gerar semana” para sortear de novo.';
+      return;
+    }
+    let added=0, blocked=[], over=false;
+    slots.forEach((keys,d)=>{
+      let remaining=dailyLimit;
+      const open=[];
+      keys.forEach((key,i)=>{
+        const r=byId.get(next[key]);
+        if(!r){open.push(i);return}
+        remaining-=Number(r.kcal)||0;
+        if(maxRecipe&&+r.kcal>maxRecipe)over=true;
+      });
+      if(remaining<0)over=true;
+      // Reserve the minimum for each remaining meal so the day can be completed.
+      if(open.reduce((sum,i)=>sum+minima[i],0)>remaining){
+        if(open.length)blocked.push(days[d]);
+        return;
+      }
+      while(open.length){
+        const [i]=open.splice(Math.floor(Math.random()*open.length),1);
+        const budget=remaining-open.reduce((sum,j)=>sum+minima[j],0);
+        const choices=pools[i].filter(r=>+r.kcal<=budget+1e-9);
+        const minUses=Math.min(...choices.map(count));
+        const best=choices.filter(r=>count(r)===minUses);
+        const pick=best[Math.floor(Math.random()*best.length)];
+        next[keys[i]]=pick.id;
+        remaining-=+pick.kcal;
+        mark(pick);
+        added++;
+      }
+    });
+    if(!added){
+      status.textContent='Não há combinação para completar um dia com esses limites. Confira as receitas disponíveis e os limites de kcal. Seu cardápio foi mantido.';
+      return;
+    }
+    if(!fill&&Object.keys(plannedSlots()).length&&!confirm('Substituir as escolhas dos sete dias por um novo cardápio?'))return;
+    previous={...plan};
+    undo.hidden=false;
+    let msg=added===1?'1 refeição sorteada.':added+' refeições sorteadas.';
+    if(blocked.length)msg+=' Sem combinação dentro dos limites em '+blocked.join(', ')+'.';
+    if(over)msg+=' Algumas escolhas anteriores já ultrapassavam os limites e foram mantidas.';
+    apply(next,msg);
+  }
+  $('generate-week').onclick=()=>generate(false);
+  $('fill-week').onclick=()=>generate(true);
+  function reset(){previous=null;undo.hidden=true;status.textContent=''}
+  $('calendar').addEventListener('change',reset);
+  $('clear-plan').addEventListener('click',()=>{if(!Object.keys(plan).length)reset()});
+  $('import-plan-file').addEventListener('change',reset);
+}
 function changePlanDay(delta){
   day=(day+delta+7)%7;
   const dropdown=$('plan-day');
@@ -1361,7 +1450,7 @@ function drawCalendar(){
     save('caderno_plan_v3',plan);drawCalendar();
   });
 }
-function route(){const hash=decodeURIComponent(location.hash.slice(1)||'inicio');if(hash==='inicio')$('main-content').innerHTML=home();else if(cats[hash]){$('main-content').innerHTML=listing(hash);$('search').oninput=e=>{query=e.target.value;drawList()};$('max-cal').oninput=e=>{maxRecipe=Number(e.target.value)||0;drawList()};$('reset-filters').onclick=()=>{query='';maxRecipe=0;$('search').value='';$('max-cal').value='';drawList()};drawList()}else if(hash.startsWith('receita/')){$('main-content').innerHTML=detail(hash.slice(8));if($('quick-plan'))$('quick-plan').onclick=()=>{location.hash='cardapio'};if($('delete-recipe'))$('delete-recipe').onclick=()=>{if(confirm('Excluir esta receita cadastrada neste navegador?')){localRecipes=localRecipes.filter(r=>r.id!==recipeId);save('caderno_recipes_local_v1',localRecipes);for(const key of Object.keys(plan))if(plan[key]===recipeId)delete plan[key];save('caderno_plan_v3',plan);location.hash='inicio'}}}else if(hash==='cardapio'){$('main-content').innerHTML=planner();$('plan-type').onchange=e=>{type=e.target.value;drawCalendar()};$('plan-day').onchange=e=>{day=Number(e.target.value);drawCalendar()};$('previous-day').onclick=()=>changePlanDay(-1);$('next-day').onclick=()=>changePlanDay(1);$('day-max').oninput=e=>{dailyLimit=Math.max(1,Number(e.target.value)||2000);save('caderno_limit_v3',dailyLimit);drawCalendar()};$('recipe-cap').oninput=e=>{maxRecipe=Number(e.target.value)||0;drawCalendar()};$('clear-plan').onclick=()=>{if(confirm('Remover todas as refeições planejadas?')){plan={};save('caderno_plan_v3',plan);drawCalendar()}};$('export-plan-txt').onclick=exportPlanTxt;$('import-plan-btn').onclick=()=>$('import-plan-file').click();$('import-plan-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;planTransferStatus('Lendo arquivo...');try{await importPlanTxt(f)}catch(err){planTransferStatus(err.message||'Não foi possível importar este TXT.',true)}finally{e.target.value=''}};$('export-week-pdf').onclick=()=>printMenuPdf();$('export-day-pdf').onclick=()=>printMenuPdf(day);drawCalendar()}else $('main-content').innerHTML=home();document.querySelectorAll('[data-nav] a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+hash));$('nav-mobile').classList.remove('is-open');window.scrollTo(0,0)}
+function route(){const hash=decodeURIComponent(location.hash.slice(1)||'inicio');if(hash==='inicio')$('main-content').innerHTML=home();else if(cats[hash]){$('main-content').innerHTML=listing(hash);$('search').oninput=e=>{query=e.target.value;drawList()};$('max-cal').oninput=e=>{maxRecipe=Number(e.target.value)||0;drawList()};$('reset-filters').onclick=()=>{query='';maxRecipe=0;$('search').value='';$('max-cal').value='';drawList()};drawList()}else if(hash.startsWith('receita/')){$('main-content').innerHTML=detail(hash.slice(8));if($('quick-plan'))$('quick-plan').onclick=()=>{location.hash='cardapio'};if($('delete-recipe'))$('delete-recipe').onclick=()=>{if(confirm('Excluir esta receita cadastrada neste navegador?')){localRecipes=localRecipes.filter(r=>r.id!==recipeId);save('caderno_recipes_local_v1',localRecipes);for(const key of Object.keys(plan))if(plan[key]===recipeId)delete plan[key];save('caderno_plan_v3',plan);location.hash='inicio'}}}else if(hash==='cardapio'){$('main-content').innerHTML=planner();setupAutoPlan();$('plan-type').onchange=e=>{type=e.target.value;drawCalendar()};$('plan-day').onchange=e=>{day=Number(e.target.value);drawCalendar()};$('previous-day').onclick=()=>changePlanDay(-1);$('next-day').onclick=()=>changePlanDay(1);$('day-max').oninput=e=>{dailyLimit=Math.max(1,Number(e.target.value)||2000);save('caderno_limit_v3',dailyLimit);drawCalendar()};$('recipe-cap').oninput=e=>{maxRecipe=Number(e.target.value)||0;drawCalendar()};$('clear-plan').onclick=()=>{if(confirm('Remover todas as refeições planejadas?')){plan={};save('caderno_plan_v3',plan);drawCalendar()}};$('export-plan-txt').onclick=exportPlanTxt;$('import-plan-btn').onclick=()=>$('import-plan-file').click();$('import-plan-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;planTransferStatus('Lendo arquivo...');try{await importPlanTxt(f)}catch(err){planTransferStatus(err.message||'Não foi possível importar este TXT.',true)}finally{e.target.value=''}};$('export-week-pdf').onclick=()=>printMenuPdf();$('export-day-pdf').onclick=()=>printMenuPdf(day);drawCalendar()}else $('main-content').innerHTML=home();document.querySelectorAll('[data-nav] a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+hash));$('nav-mobile').classList.remove('is-open');window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 })();
 </script><div id="pwa-message" hidden role="status" aria-live="polite"></div>
