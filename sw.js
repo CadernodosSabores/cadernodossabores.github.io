@@ -1,6 +1,6 @@
 /* Caderno dos Sabores – app instalável, conteúdo sincronizado com o site publicado */
-const APP_CACHE='sabores-shell-v1';
-const IMAGE_CACHE='sabores-fotos-v1';
+const APP_CACHE='sabores-shell-v3';
+const IMAGE_CACHE='sabores-fotos-v3';
 const ROOT=new URL('./',self.registration.scope);
 const CORE=['./index.html','./manifest.webmanifest','./fotos/compartilhados/app-icon-192.png','./fotos/compartilhados/app-icon-512.png'];
 
